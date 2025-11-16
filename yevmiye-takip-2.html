@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yevmiye Takip</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💼 Yevmiye Takip</h1>
+            <button class="theme-btn" onclick="toggleTheme()">🌙</button>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('home')">🏠 Ana Sayfa</button>
+            <button class="tab" onclick="showTab('calendar')">📅 Takvim</button>
+            <button class="tab" onclick="showTab('advances')">💰 Avanslar</button>
+            <button class="tab" onclick="showTab('notes')">📝 Notlar</button>
+        </div>
+
+        <!-- Ana Sayfa -->
+        <div id="home" class="tab-content active">
+            <div class="summary">
+                <h2>📊 Aylık Özet</h2>
+                <div class="metrics">
+                    <div class="metric">
+                        <div class="metric-value" id="workedDays">0</div>
+                        <div class="metric-label">Çalışılan Gün</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value" id="totalEarnings">₺0</div>
+                        <div class="metric-label">Toplam Kazanç</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value" id="totalAdvances">₺0</div>
+                        <div class="metric-label">Alınan Avans</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value" id="remainingEarnings">₺0</div>
+                        <div class="metric-label">Kalan Kazanç</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>⚙️ Ayarlar</h3>
+                <div class="form-group">
+                    <label class="form-label">Günlük Yevmiye Miktarı (₺)</label>
+                    <input type="number" class="form-input" id="dailyWage" value="500" min="0" step="0.01">
+                </div>
+                <button class="btn" onclick="saveSettings()">💾 Ayarları Kaydet</button>
+            </div>
+
+            <div class="card">
+                <h3>🚀 Hızlı İşlemler</h3>
+                <div class="quick-actions">
+                    <button class="btn btn-small" onclick="showTab('calendar')">📅 Takvime Git</button>
+                    <button class="btn btn-small" onclick="showTab('advances')">💰 Avans Ekle</button>
+                    <button class="btn btn-small" onclick="showTab('notes')">📝 Not Ekle</button>
+                    <button class="btn btn-small btn-secondary" onclick="exportPDF()">📄 PDF Export</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Takvim -->
+        <div id="calendar" class="tab-content">
+            <div class="calendar">
+                <div class="calendar-header">
+                    <button class="calendar-nav" onclick="prevMonth()">‹</button>
+                    <h3 class="calendar-title" id="calendarTitle"></h3>
+                    <button class="calendar-nav" onclick="nextMonth()">›</button>
+                </div>
+                
+                <div class="calendar-grid" id="calendarGrid">
+                    <!-- JavaScript ile doldurulacak -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Avanslar -->
+        <div id="advances" class="tab-content">
+            <div class="card">
+                <h3>💰 Yeni Avans Ekle</h3>
+                <div class="form-group">
+                    <label class="form-label">Tarih</label>
+                    <input type="date" class="form-input" id="advanceDate">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Miktar (₺)</label>
+                    <input type="number" class="form-input" id="advanceAmount" placeholder="Miktar girin" min="0" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Açıklama</label>
+                    <input type="text" class="form-input" id="advanceDescription" placeholder="Açıklama (opsiyonel)">
+                </div>
+                <button class="btn" onclick="addAdvance()">✅ Avans Ekle</button>
+                <button class="btn btn-secondary" onclick="addTestData()" style="margin-left: 10px;">🧪 Test Verisi</button>
+            </div>
+
+            <div class="card">
+                <h3>📋 Avanslarım</h3>
+                <div id="advancesList">
+                    <!-- JavaScript ile doldurulacak -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Notlar -->
+        <div id="notes" class="tab-content">
+            <div class="card">
+                <h3>📝 Yeni Not Ekle</h3>
+                <div class="form-group">
+                    <label class="form-label">Tarih</label>
+                    <input type="date" class="form-input" id="noteDate">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Not</label>
+                    <textarea class="form-input form-textarea" id="noteContent" placeholder="Notunuzu yazın"></textarea>
+                </div>
+                <button class="btn" onclick="addNote()">✅ Not Ekle</button>
+                <button class="btn btn-secondary" onclick="addTestData()" style="margin-left: 10px;">🧪 Test Verisi</button>
+            </div>
+
+            <div class="card">
+                <h3>📋 Notlarım</h3>
+                <div id="notesList">
+                    <!-- JavaScript ile doldurulacak -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global değişkenler
+        let currentDate = new Date();
+        let workedDays = JSON.parse(localStorage.getItem('workedDays') || '{}');
+        let advances = JSON.parse(localStorage.getItem('advances') || '[]');
+        let notes = JSON.parse(localStorage.getItem('notes') || '[]');
+        let settings = JSON.parse(localStorage.getItem('settings') || '{"dailyWage": 500}');
+        let isDark = false;
+
+        // Test butonu
+        function addTestData() {
+            console.log('🧪 Test verisi ekleme başlatıldı...');
+            showToast('🧪 Test verisi ekleniyor...', 'info');
+            
+            // Test avansı
+            const testAdvance = {
+                id: Date.now(),
+                date: new Date().toISOString().split('T')[0],
+                amount: 250,
+                description: 'Test avansı'
+            };
+            console.log('➕ Test avansı ekleniyor:', testAdvance);
+            advances.push(testAdvance);
+            
+            // Test notu
+            const testNote = {
+                id: Date.now() + 1,
+                date: new Date().toISOString().split('T')[0],
+                content: 'Bu bir test notudur'
+            };
+            console.log('➕ Test notu ekleniyor:', testNote);
+            notes.push(testNote);
+            
+            localStorage.setItem('advances', JSON.stringify(advances));
+            localStorage.setItem('notes', JSON.stringify(notes));
+            
+            console.log('📋 LocalStorage güncelleniyor...');
+            
+            renderAdvances();
+            renderNotes();
+            updateSummary();
+            
+            console.log('✅ Test verisi ekleme tamamlandı');
+            console.log('📊 Güncel durum - Avanslar:', advances.length, 'Notlar:', notes.length);
+            showToast('🧪 Test verisi eklendi! ✅', 'success');
+        }
+
+        // Uygulama başlatma
+        function initApp() {
+            // Bugünün tarihini form alanlarına ayarla
+            const today = new Date().toISOString().split('T')[0];
+            const advanceDateField = document.getElementById('advanceDate');
+            const noteDateField = document.getElementById('noteDate');
+            
+            if (advanceDateField) advanceDateField.value = today;
+            if (noteDateField) noteDateField.value = today;
+            
+            // Ayarları yükle
+            const dailyWageField = document.getElementById('dailyWage');
+            if (dailyWageField) dailyWageField.value = settings.dailyWage;
+            
+            // UI'ları güncelle
+            renderCalendar();
+            renderAdvances();
+            renderNotes();
+            updateSummary();
+        }
+
+        // Tab değiştirme
+        function showTab(tabName) {
+            // Tüm tab içeriklerini gizle
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // Tüm tabları devre dışı bırak
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Seçili tabı göster
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // Tema değiştirme
+        function toggleTheme() {
+            isDark = !isDark;
+            document.body.style.background = isDark ? '#1a1a1a' : '#f5f5f5';
+            document.body.style.color = isDark ? '#fff' : '#333';
+            
+            const cards = document.querySelectorAll('.card');
+            cards.forEach(card => {
+                card.style.background = isDark ? '#2d2d2d' : '#fff';
+            });
+            
+            document.querySelector('.header').style.background = isDark ? '#004d40' : 'linear-gradient(135deg, #00897B, #006f65)';
+        }
+
+        // Takvim render
+        function renderCalendar() {
+            const titleElement = document.getElementById('calendarTitle');
+            const gridElement = document.getElementById('calendarGrid');
+            
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            
+            titleElement.textContent = new Date(year, month).toLocaleDateString('tr-TR', { 
+                year: 'numeric', 
+                month: 'long' 
+            });
+            
+            gridElement.innerHTML = '';
+            
+            // Hafta günleri (Pazartesi başlangıç)
+            const daysOfWeek = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+            daysOfWeek.forEach(day => {
+                const dayHeader = document.createElement('div');
+                dayHeader.className = 'calendar-day-header';
+                dayHeader.textContent = day;
+                gridElement.appendChild(dayHeader);
+            });
+            
+            // Ayın ilk ve son günü
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            
+            // Ayın 1'inin haftanın kaçıncı günü olduğunu bul (Pazartesi = 0)
+            const firstDayOfWeek = (firstDay.getDay() + 6) % 7;
+            
+            // Boş günler (diğer aylar) - ayın başından önceki günler
+            const prevMonthLastDay = new Date(year, month, 0).getDate();
+            for (let i = 0; i < firstDayOfWeek; i++) {
+                const dayElement = document.createElement('div');
+                dayElement.className = 'calendar-day empty other-month';
+                dayElement.textContent = prevMonthLastDay - firstDayOfWeek + 1 + i;
+                gridElement.appendChild(dayElement);
+            }
+            
+            // Bu ayın günleri
+            for (let day = 1; day <= lastDay.getDate(); day++) {
+                const dayElement = document.createElement('div');
+                dayElement.className = 'calendar-day';
+                dayElement.textContent = day;
+                
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                
+                // Bugün mü?
+                const today = new Date();
+                if (year === today.getFullYear() && month === today.getMonth() && day === today.getDate()) {
+                    dayElement.classList.add('today');
+                }
+                
+                // Çalışılan gün mü?
+                if (workedDays[dateStr]) {
+                    dayElement.classList.add('worked');
+                }
+                
+                dayElement.onclick = () => toggleWorkedDay(dateStr);
+                gridElement.appendChild(dayElement);
+            }
+            
+            // Sonraki ayın ilk günleri - 6 hafta için 42 hücre kullan
+            const totalCells = firstDayOfWeek + lastDay.getDate();
+            const remainingCells = 42 - totalCells;
+            
+            for (let day = 1; day <= remainingCells; day++) {
+                const dayElement = document.createElement('div');
+                dayElement.className = 'calendar-day empty other-month';
+                dayElement.textContent = day;
+                gridElement.appendChild(dayElement);
+            }
+        }
+
+        // Ay değiştirme
+        function prevMonth() {
+            currentDate.setMonth(currentDate.getMonth() - 1);
+            renderCalendar();
+        }
+
+        function nextMonth() {
+            currentDate.setMonth(currentDate.getMonth() + 1);
+            renderCalendar();
+        }
+
+        // Çalışılan gün değiştir
+        function toggleWorkedDay(dateStr) {
+            if (workedDays[dateStr]) {
+                delete workedDays[dateStr];
+                showToast('Gün çıkarıldı', 'info');
+            } else {
+                workedDays[dateStr] = true;
+                showToast('Gün eklendi', 'success');
+            }
+            
+            localStorage.setItem('workedDays', JSON.stringify(workedDays));
+            renderCalendar();
+            updateSummary();
+        }
+
+        // Özet güncelle
+        function updateSummary() {
+            const workedDaysCount = Object.keys(workedDays).length;
+            const totalAdvances = advances.reduce((sum, advance) => sum + parseFloat(advance.amount || 0), 0);
+            const totalEarnings = workedDaysCount * settings.dailyWage;
+            const remainingEarnings = totalEarnings - totalAdvances;
+            
+            document.getElementById('workedDays').textContent = workedDaysCount;
+            document.getElementById('totalEarnings').textContent = `₺${totalEarnings.toFixed(2)}`;
+            document.getElementById('totalAdvances').textContent = `₺${totalAdvances.toFixed(2)}`;
+            document.getElementById('remainingEarnings').textContent = `₺${remainingEarnings.toFixed(2)}`;
+        }
+
+        // Avans ekle
+        function addAdvance() {
+            const date = document.getElementById('advanceDate').value;
+            const amount = document.getElementById('advanceAmount').value;
+            const description = document.getElementById('advanceDescription').value;
+            
+            if (!date) {
+                showToast('Tarih seçin', 'error');
+                return;
+            }
+            
+            if (!amount || parseFloat(amount) <= 0) {
+                showToast('Geçerli miktar girin', 'error');
+                return;
+            }
+            
+            const newAdvance = {
+                id: Date.now(),
+                date: date,
+                amount: parseFloat(amount),
+                description: description || ''
+            };
+            
+            advances.push(newAdvance);
+            localStorage.setItem('advances', JSON.stringify(advances));
+            
+            // Formu temizle
+            document.getElementById('advanceAmount').value = '';
+            document.getElementById('advanceDescription').value = '';
+            
+            renderAdvances();
+            updateSummary();
+            showToast('Avans eklendi', 'success');
+        }
+
+        // Avansları render et
+        function renderAdvances() {
+            console.log('📋 Avanslar render ediliyor... Toplam:', advances.length);
+            const container = document.getElementById('advancesList');
+            
+            if (advances.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: #999; padding: 20px;">Henüz avans eklenmemiş</p>';
+                console.log('📋 Avans listesi boş');
+                return;
+            }
+            
+            const html = advances
+                .sort((a, b) => b.id - a.id)
+                .map((advance, index) => {
+                    console.log(`📋 Avans ${index + 1}:`, advance);
+                    return `
+                        <div class="list-item">
+                            <div class="list-item-content">
+                                <div class="list-item-title">₺${advance.amount.toFixed(2)}</div>
+                                <div class="list-item-meta">
+                                    ${new Date(advance.date).toLocaleDateString('tr-TR')} ${advance.description ? `• ${advance.description}` : ''}
+                                </div>
+                            </div>
+                            <div class="list-item-actions">
+                                <button class="icon-btn" onclick="editAdvance(${advance.id})" title="Düzenle">✏️</button>
+                                <button class="icon-btn" onclick="deleteAdvance(${advance.id})" title="Sil">🗑️</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            
+            container.innerHTML = html;
+            console.log('✅ Avanslar render edildi, HTML uzunluğu:', html.length);
+        }
+
+        // Avans düzenle
+        function editAdvance(id) {
+            console.log('✏️ Avans düzenleme başlatıldı, ID:', id);
+            const advance = advances.find(a => a.id === id);
+            if (!advance) {
+                console.log('❌ Avans bulunamadı:', id);
+                showToast('Avans bulunamadı', 'error');
+                return;
+            }
+            
+            console.log('📝 Düzenlenecek avans:', advance);
+            
+            const newAmount = prompt('Yeni miktar:', advance.amount);
+            if (newAmount === null) {
+                console.log('❌ Avans düzenleme iptal edildi (miktar)');
+                return;
+            }
+            
+            const newDescription = prompt('Yeni açıklama:', advance.description);
+            if (newDescription === null) {
+                console.log('❌ Avans düzenleme iptal edildi (açıklama)');
+                return;
+            }
+            
+            const oldAmount = advance.amount;
+            const oldDescription = advance.description;
+            
+            advance.amount = parseFloat(newAmount) || 0;
+            advance.description = newDescription;
+            
+            console.log('✅ Avans güncellendi - Eski:', {oldAmount, oldDescription}, 'Yeni:', {amount: advance.amount, description: advance.description});
+            
+            localStorage.setItem('advances', JSON.stringify(advances));
+            renderAdvances();
+            updateSummary();
+            showToast('✏️ Avans güncellendi!', 'success');
+        }
+
+        // Avans sil
+        function deleteAdvance(id) {
+            console.log('🗑️ Avans silme başlatıldı, ID:', id);
+            const advanceToDelete = advances.find(a => a.id === id);
+            console.log('Silinecek avans:', advanceToDelete);
+            
+            if (confirm(`Bu avansı silmek istediğinizden emin misiniz?\n\nMiktar: ₺${advanceToDelete?.amount || 0}\nAçıklama: ${advanceToDelete?.description || 'Yok'}`)) {
+                console.log('✅ Avans silme onaylandı');
+                advances = advances.filter(a => a.id !== id);
+                localStorage.setItem('advances', JSON.stringify(advances));
+                renderAdvances();
+                updateSummary();
+                showToast('🗑️ Avans silindi!', 'success');
+                console.log('✅ Avans silme tamamlandı, kalan avans sayısı:', advances.length);
+            } else {
+                console.log('❌ Avans silme iptal edildi');
+            }
+        }
+
+        // Not ekle
+        function addNote() {
+            const date = document.getElementById('noteDate').value;
+            const content = document.getElementById('noteContent').value.trim();
+            
+            if (!date) {
+                showToast('Tarih seçin', 'error');
+                return;
+            }
+            
+            if (!content) {
+                showToast('Not içeriği yazın', 'error');
+                return;
+            }
+            
+            const newNote = {
+                id: Date.now(),
+                date: date,
+                content: content
+            };
+            
+            notes.push(newNote);
+            localStorage.setItem('notes', JSON.stringify(notes));
+            
+            // Formu temizle
+            document.getElementById('noteContent').value = '';
+            
+            renderNotes();
+            showToast('Not eklendi', 'success');
+        }
+
+        // Notları render et
+        function renderNotes() {
+            console.log('📝 Notlar render ediliyor... Toplam:', notes.length);
+            const container = document.getElementById('notesList');
+            
+            if (notes.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: #999; padding: 20px;">Henüz not eklenmemiş</p>';
+                console.log('📝 Not listesi boş');
+                return;
+            }
+            
+            const html = notes
+                .sort((a, b) => b.id - a.id)
+                .map((note, index) => {
+                    console.log(`📝 Not ${index + 1}:`, note);
+                    return `
+                        <div class="list-item">
+                            <div class="list-item-content">
+                                <div class="list-item-title">${note.content.substring(0, 100)}${note.content.length > 100 ? '...' : ''}</div>
+                                <div class="list-item-meta">${new Date(note.date).toLocaleDateString('tr-TR')}</div>
+                            </div>
+                            <div class="list-item-actions">
+                                <button class="icon-btn" onclick="editNote(${note.id})" title="Düzenle">✏️</button>
+                                <button class="icon-btn" onclick="deleteNote(${note.id})" title="Sil">🗑️</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            
+            container.innerHTML = html;
+            console.log('✅ Notlar render edildi, HTML uzunluğu:', html.length);
+        }
+
+        // Not düzenle
+        function editNote(id) {
+            console.log('✏️ Not düzenleme başlatıldı, ID:', id);
+            const note = notes.find(n => n.id === id);
+            if (!note) {
+                console.log('❌ Not bulunamadı:', id);
+                showToast('Not bulunamadı', 'error');
+                return;
+            }
+            
+            console.log('📝 Düzenlenecek not:', note);
+            
+            const newContent = prompt('Notu düzenleyin:', note.content);
+            if (newContent === null) {
+                console.log('❌ Not düzenleme iptal edildi (içerik)');
+                return;
+            }
+            
+            const newDate = prompt('Tarihi değiştirin (YYYY-MM-DD):', note.date);
+            if (newDate === null) {
+                console.log('❌ Not düzenleme iptal edildi (tarih)');
+                return;
+            }
+            
+            const oldContent = note.content;
+            const oldDate = note.date;
+            
+            note.content = newContent.trim();
+            note.date = newDate;
+            
+            console.log('✅ Not güncellendi - Eski:', {oldContent, oldDate}, 'Yeni:', {content: note.content, date: note.date});
+            
+            localStorage.setItem('notes', JSON.stringify(notes));
+            renderNotes();
+            showToast('✏️ Not güncellendi!', 'success');
+        }
+
+        // Not sil
+        function deleteNote(id) {
+            console.log('🗑️ Not silme başlatıldı, ID:', id);
+            const noteToDelete = notes.find(n => n.id === id);
+            console.log('Silinecek not:', noteToDelete);
+            
+            if (confirm(`Bu notu silmek istediğinizden emin misiniz?\n\nİçerik: ${noteToDelete?.content?.substring(0, 50) || ''}${noteToDelete?.content?.length > 50 ? '...' : ''}\nTarih: ${new Date(noteToDelete?.date).toLocaleDateString('tr-TR')}`)) {
+                console.log('✅ Not silme onaylandı');
+                notes = notes.filter(n => n.id !== id);
+                localStorage.setItem('notes', JSON.stringify(notes));
+                renderNotes();
+                showToast('🗑️ Not silindi!', 'success');
+                console.log('✅ Not silme tamamlandı, kalan not sayısı:', notes.length);
+            } else {
+                console.log('❌ Not silme iptal edildi');
+            }
+        }
+
+        // Ayarları kaydet
+        function saveSettings() {
+            const dailyWage = parseFloat(document.getElementById('dailyWage').value);
+            if (dailyWage > 0) {
+                settings.dailyWage = dailyWage;
+                localStorage.setItem('settings', JSON.stringify(settings));
+                updateSummary();
+                showToast('Ayarlar kaydedildi', 'success');
+            } else {
+                showToast('Geçerli miktar girin', 'error');
+            }
+        }
+
+        // PDF export
+        function exportPDF() {
+            const printContent = window.open('', '_blank');
+            printContent.document.write(`
+                <html>
+                <head>
+                    <title>Yevmiye Raporu</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; margin: 20px; }
+                        .header { text-align: center; margin-bottom: 30px; }
+                        .summary { background: #f5f5f5; padding: 20px; margin-bottom: 20px; }
+                        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+                        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+                        th { background-color: #00897B; color: white; }
+                    </style>
+                </head>
+                <body>
+                    <div class="header">
+                        <h1>💼 Yevmiye Takip Raporu</h1>
+                        <h3>${new Date().toLocaleDateString('tr-TR')}</h3>
+                    </div>
+                    
+                    <div class="summary">
+                        <h3>📊 Özet Bilgiler</h3>
+                        <p><strong>Çalışılan Gün:</strong> ${Object.keys(workedDays).length}</p>
+                        <p><strong>Günlük Yevmiye:</strong> ₺${settings.dailyWage}</p>
+                        <p><strong>Toplam Avans:</strong> ₺${advances.reduce((sum, a) => sum + parseFloat(a.amount || 0), 0).toFixed(2)}</p>
+                        <p><strong>Toplam Kazanç:</strong> ₺${(Object.keys(workedDays).length * settings.dailyWage).toFixed(2)}</p>
+                        <p><strong>Kalan Kazanç:</strong> ₺${(Object.keys(workedDays).length * settings.dailyWage - advances.reduce((sum, a) => sum + parseFloat(a.amount || 0), 0)).toFixed(2)}</p>
+                    </div>
+                    
+                    <h3>💰 Avanslar</h3>
+                    ${advances.length > 0 ? `
+                        <table>
+                            <tr><th>Tarih</th><th>Miktar</th><th>Açıklama</th></tr>
+                            ${advances.map(a => `
+                                <tr>
+                                    <td>${new Date(a.date).toLocaleDateString('tr-TR')}</td>
+                                    <td>₺${parseFloat(a.amount).toFixed(2)}</td>
+                                    <td>${a.description || '-'}</td>
+                                </tr>
+                            `).join('')}
+                        </table>
+                    ` : '<p>Avans bulunmuyor</p>'}
+                    
+                    <h3>📝 Notlar</h3>
+                    ${notes.length > 0 ? `
+                        <table>
+                            <tr><th>Tarih</th><th>İçerik</th></tr>
+                            ${notes.map(n => `
+                                <tr>
+                                    <td>${new Date(n.date).toLocaleDateString('tr-TR')}</td>
+                                    <td>${n.content}</td>
+                                </tr>
+                            `).join('')}
+                        </table>
+                    ` : '<p>Not bulunmuyor</p>'}
+                </body>
+                </html>
+            `);
+            printContent.document.close();
+            printContent.print();
+        }
+
+        // Toast mesaj
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = message;
+            toast.style.background = type === 'success' ? '#4CAF50' : type === 'error' ? '#f44336' : '#333';
+            
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+
+        // Uygulamayı başlat
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🚀 Yevmiye Takip uygulaması başlatıldı!');
+            console.log('💡 Debug mesajlarını görmek için:');
+            console.log('   - Chrome/Firefox: F12 tuşuna basın ve Console sekmesine gidin');
+            console.log('   - Mobil: Tarayıcı ayarlarından Geliştirici Araçları açın');
+            initApp();
+        });
+    </script>
+</body>
+</html>
